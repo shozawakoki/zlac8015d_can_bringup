@@ -23,13 +23,25 @@ file(CHMOD "${_trial_script_dir}/run_cmdvel_trial.py"
   PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
               GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 )
+# GPS-enabled variant is a separate ROS executable. Original script is unchanged.
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/run_cmdvel_trial_gps.py"
+  "${_trial_script_dir}/run_cmdvel_trial_gps.py"
+  COPYONLY
+)
+file(CHMOD "${_trial_script_dir}/run_cmdvel_trial_gps.py"
+  PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE
+              GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+)
 configure_file(
   "${CMAKE_CURRENT_SOURCE_DIR}/scripts/cmdvel_trial_core.py"
   "${_trial_script_dir}/cmdvel_trial_core.py"
   COPYONLY
 )
 install(
-  PROGRAMS "${_trial_script_dir}/run_cmdvel_trial.py"
+  PROGRAMS
+    "${_trial_script_dir}/run_cmdvel_trial.py"
+    "${_trial_script_dir}/run_cmdvel_trial_gps.py"
   DESTINATION lib/${PROJECT_NAME}
 )
 install(
