@@ -103,3 +103,42 @@ ros2 run zlac_can_bringup run_cmdvel_trial.py \
 - ADRCとPIDでゲイン調整・物理条件・指令系列を記録し、同一条件・評価窓を用いて比較すること。
 - 実機の停止を保証するのはROSの0速度指令ではなく、別系統の適切な非常停止装置である。
 - 初回は車輪浮上・低速から検証し、指令競合・車輪拘束・転倒リスクを避けること。
+
+
+---
+
+## GPS対応版：run_cmdvel_trial_gps.py
+
+元の \`run_cmdvel_trial.py\` は変更せず、別のROS 2実行ファイルとして追加しています。既存の試験中の安全監視、\`/cmd_vel\`の送信、\`/odom\`（ホイールオドメトリー）、\`/joint_states\`、PID/ADRCのハードウェアCSV、メタデータ保存は元の実装を継承します。
+
+**前提：** RTK-GNSS側で \`/odom/UM982\` が **\`nav_msgs/msg/Odometry\`** として公開されている必要があります。添付のUM982 Pythonライブラリでは \`/gps_raw\` を \`std_msgs/msg/String\` として公開する例がありますが、\`/odom/UM982\` を生成するROSノードそのものは含まれていません。変換ノードは既存環境で別途起動してください。
+
+\`\`\`bash
+source /opt/ros/humble/setup.bash
+source ~/ros2_ws/install/setup.bash
+
+ros2 topic type /odom/UM982
+ros2 topic hz /odom/UM982
+
+# 別端末で制御器とRTK-GNSS側の既存ノードを起動した状態で：
+ros2 run zlac_can_bringup run_cmdvel_trial_gps.py \
+  --linear 0.2 --angular 0.0 --duration 5.0 --arm
+\`\`\`
+
+| 保存ファイル | データ |
+| --- | --- |
+| \`commands.csv\` | 指令並進速度と旋回角速度、送信時刻 |
+| \`joint_states.csv\` | 車輪角速度・位置・実電流 |
+| \`odom.csv\` | 既存の \`/odom\`（ホイールオドメトリー） |
+| \`gps_odom.csv\` | \`/odom/UM982\` の生のオドメトリー（位置・姿勢・速度・共分散・ヘッダ時刻・フレーム名・受信時刻） |
+| \`gps_raw.csv\` | \`/gps_raw\` の受信文字列。任意、トピックがなければヘッダのみ |
+| \`metadata.json\` | GPS受信数、受信時間の空白区間、フレーム名、従来の制御モード・RMSEなど |
+| \`hardware_controller_200hz.csv\`, \`hardware_trial_200hz.csv\` | PID/LADRC内部CSV（存在・検証できる場合） |
+
+GPS関連オプション：\`--gps-topic /odom/UM982\`、\`--gps-raw-topic /gps_raw\`、\`--gps-wait 12\`、\`--gps-timeout 2\`。GPSを使用しないことを明示して試験を進めたい場合のみ \`--allow-missing-gps\`。GPSの生メッセージ記録を不要にするなら \`--gps-raw-topic ""\`。
+
+GPS版は走行開始前にGPSオドメトリーの有効なXY位置を2件以上受信し、直近2秒以内に有効データがあることを要求します。GPSが途絶えた場合でも、走行中の速度制御は変更せず、既存の車輪速度・トピック競合に関する安全停止条件を継承します。GPS断により自動停止する機能ではありません。
+
+**座標と時間の注意：** \`odom.csv\` と \`gps_odom.csv\` はそれぞれ到着したメッセージをそのまま保存します。\`t_s\` と \`epoch_s\` はレコーダの受信時間、\`header_sec\` と \`header_nanosec\` は送信元のROSヘッダ時刻です。\`frame_id\` やGPS原点と車輪オドメトリーの原点が異なる場合、両CSVの \`x_m,y_m\` をそのまま引き算・重ね描きせず、適切な座標変換を行ってください。\`nav_msgs/msg/Odometry\` 自体はRTK Fix/Float状態を保証しません。必要なら \`/gps_raw\` やGNSS側の品質情報を併用してください。
+
+元の \`run_cmdvel_trial.py\` と同様、このスクリプトは \`/cmd_vel\` を実際に配信します。既存の自律走行・経路追従ノードが同じトピックを発行しているときは実行しないでください。
