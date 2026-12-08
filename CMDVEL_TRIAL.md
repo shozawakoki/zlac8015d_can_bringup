@@ -135,6 +135,44 @@ ros2 run zlac_can_bringup run_cmdvel_trial_gps.py \
 | `metadata.json` | GPS受信数、受信時間の空白区間、フレーム名、従来の制御モード・RMSEなど |
 | `hardware_controller_200hz.csv`, `hardware_trial_200hz.csv` | PID/LADRC内部CSV（存在・検証できる場合） |
 
+
+### 計測後のCSV自動品質検査
+
+GPS対応版 `run_cmdvel_trial_gps.py` は、走行と停止後観測が終了し、すべてのCSVとハードウェアCSVのコピー処理が完了した後、`trial_data_quality.py` で品質検査します。通常の実験コマンドに追加オプションは不要です。**元の `run_cmdvel_trial.py` にはこの処理を追加していません。**
+
+| 追加ファイル | 内容 |
+| --- | --- |
+| `quality_report.json` | 総合判定、検査項目、各試行のサンプル数・移動量・GPS更新ギャップ |
+| `quality_checks.csv` | 判定（PASS / WARN / FAIL）、チェック識別子、理由 |
+| `metadata.json` 内の `quality_check` | 品質判定、レポートファイル名とチェック件数 |
+
+チェック対象は必須CSVの存在・列・行数・数値と時刻順序、走行中のGPS・ホイールオドメトリー受信数、GPSヘッダ時刻、NMEA GGA品質、PID/ADRC内部CSVの保存などです。特に、**直進中にホイールオドメトリーが0.5 m以上移動しているのにGPS位置変化総量が0.05 m未満の場合をFAIL**とします。GPS生のGGA座標が直進中に固定されている場合も検出します。閾値は保守的な初期値であり、環境に応じて検証してください。
+
+超信地旋回ではGPSアンテナ中心のXY位置がほぼ一定でも正常な場合があるため、**旋回中の位置不変だけではFAILにしません**。一方、GPS方位が変化しない場合にはWARNを出します。GPSの姿勢が元々更新されない方式ではこのWARNを評価目的に合わせて解釈してください。
+
+出力の読み方：
+- `PASS`：これらのデータ整合性チェックで明らかな問題なし（位置精度やRTK FIXの保証ではない）。
+- `WARN`：任意GPS生データなし、GPS方位固定、内部ログ欠損など、個別の確認が必要。
+- `FAIL`：必須データ欠損、CSV形式・時刻異常、直進中のGPS位置固定など。該当データを軌跡比較に使う前に原因を調査する。
+
+試験の `completed` と品質判定は**独立**です。品質がFAILでも、既に終了した試験の状態を `aborted` に書き換えたり、停止動作を再実行したりしません。終了後に端末へ `[GPS QUALITY] FAIL ...` 等が表示されます。
+
+オフライン単体テスト：
+
+```bash
+cd ~/ros2_ws/src/zlac8015d_can_bringup
+python3 -m unittest discover -s tests -p 'test_trial_data_quality.py' -v
+```
+
+過去に保存した試行フォルダを後から再検査する場合：
+
+```bash
+python3 ~/ros2_ws/src/zlac8015d_can_bringup/scripts/trial_data_quality.py \
+  ~/ros2_ws/mimo_cmdvel_trials/<試行フォルダ名>
+```
+
+このコマンドも `quality_report.json` と `quality_checks.csv` を作成または更新します。再検査後の最新判定はレポートを参照してください。
+
 GPS関連オプション：`--gps-topic /odom/UM982`、`--gps-raw-topic /gps_raw`、`--gps-wait 12`、`--gps-timeout 2`。GPSを使用しないことを明示して試験を進めたい場合のみ `--allow-missing-gps`。GPSの生メッセージ記録を不要にするなら `--gps-raw-topic ""`。
 
 GPS版は走行開始前にGPSオドメトリーの有効なXY位置を2件以上受信し、直近2秒以内に有効データがあることを要求します。GPSが途絶えた場合でも、走行中の速度制御は変更せず、既存の車輪速度・トピック競合に関する安全停止条件を継承します。GPS断により自動停止する機能ではありません。
