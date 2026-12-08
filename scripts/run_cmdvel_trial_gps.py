@@ -307,6 +307,27 @@ def main(argv=None):
             start_epoch = trial_start_epoch
         base.copy_hardware_csv(
             source, directory, start_epoch, metadata, snapshot, mode, process_unchanged)
+        # Audit only after stopping the experiment and closing CSV writers.
+        # The trial's execution status and its data-quality status are separate.
+        try:
+            from trial_data_quality import check_trial, save_report
+            quality = check_trial(directory, metadata)
+            save_report(directory, quality)
+            metadata['quality_check'] = {
+                'status': quality['status'],
+                'report_json': 'quality_report.json',
+                'checks_csv': 'quality_checks.csv',
+                'summary': quality['summary'],
+            }
+            print(f'[GPS QUALITY] {quality["status"]}: '
+                  f'{directory / "quality_report.json"}', flush=True)
+            for item in quality['checks']:
+                if item['status'] != 'PASS':
+                    print(f'[GPS QUALITY] {item["status"]} '
+                          f'{item["code"]}: {item["detail"]}', flush=True)
+        except Exception as exc:
+            metadata['quality_check'] = {'status': 'ERROR', 'reason': str(exc)}
+            print(f'[GPS QUALITY] ERROR: {exc}', file=sys.stderr, flush=True)
         with (directory / 'metadata.json').open('w', encoding='utf-8') as fh:
             json.dump(metadata, fh, indent=2, ensure_ascii=False, allow_nan=False)
         print(f'[GPS TRIAL] {result}: {directory}', flush=True)
