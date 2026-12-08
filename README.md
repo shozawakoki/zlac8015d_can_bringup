@@ -17,6 +17,17 @@ ros2 run zlac_can_bringup run_cmdvel_trial.py \
 
 運用詳細、ゲインの記録、トラブルシューティングは [CMDVEL_TRIAL.md](CMDVEL_TRIAL.md) 参照。
 
+## GPS対応版とCSV品質判定
+
+`run_cmdvel_trial_gps.py` は、従来の試験CSVに加えて `/odom/UM982` のGPSオドメトリーと任意の `/gps_raw` を保存します。**GPS試験の終了後、全CSVを自動検査**して `quality_report.json`、`quality_checks.csv` を生成し、端末に `PASS / WARN / FAIL` を表示します。直進中にホイールオドメトリーが移動しているのにGPS座標が固定された場合などを検出します（超信地旋回の位置静止は不合格理由にしません）。
+
+```bash
+ros2 run zlac_can_bringup run_cmdvel_trial_gps.py \
+  --linear 0.2 --angular 0.0 --duration 5.0 --arm
+```
+
+既存試行も後から検査できます：`python3 scripts/trial_data_quality.py <試行フォルダ>`。詳細と注意点は [CMDVEL_TRIAL.md](CMDVEL_TRIAL.md) を参照してください。
+
 ---
 
 # 検証用：/cmd_vel 定時間応答試験・ログ収集
