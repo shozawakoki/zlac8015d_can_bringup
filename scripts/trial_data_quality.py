@@ -88,7 +88,7 @@ class Report:
         }
 
 
-def read_csv_checked(folder, filename, required, numeric, report):
+def read_csv_checked(folder, filename, required, numeric, report, empty_is_warn=False):
     path = folder / filename
     if not path.is_file():
         report.add('file:' + filename, 'FAIL', '必須CSVが存在しません')
@@ -113,8 +113,9 @@ def read_csv_checked(folder, filename, required, numeric, report):
                 if any(finite_number(row.get(x)) is None for x in numeric):
                     errors += 1
                     continue
-                if 't_s' in fields:
-                    now = float(row['t_s'])
+                time_col = 't_s' if 't_s' in fields else ('time_s' if 'time_s' in fields else None)
+                if time_col:
+                    now = float(row[time_col])
                     if previous is not None and now + 1e-7 < previous:
                         backwards += 1
                     previous = now
@@ -127,7 +128,8 @@ def read_csv_checked(folder, filename, required, numeric, report):
         report.add('file:' + filename, 'FAIL',
                    f'{len(rows)}行; 不正数値/欠損/列数異常={errors}, 時刻逆行={backwards}')
     elif not rows:
-        report.add('file:' + filename, 'FAIL', 'データ行がありません')
+        report.add('file:' + filename, 'WARN' if empty_is_warn else 'FAIL',
+                   'データ行がありません')
     else:
         report.add('file:' + filename, 'PASS',
                    f'{len(rows)}行、CSV構造と時刻順序は正常')
@@ -297,7 +299,7 @@ def check_trial(folder, metadata=None):
         raw = read_csv_checked(
             folder, 'gps_raw.csv',
             ('t_s', 'epoch_s', 'raw_message'),
-            ('t_s', 'epoch_s'), report)
+            ('t_s', 'epoch_s'), report, empty_is_warn=True)
         if raw:
             gga = gga_values(raw)
             report.stats['gga_messages'] = len(gga)
