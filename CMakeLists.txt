@@ -38,6 +38,12 @@ configure_file(
   "${_trial_script_dir}/cmdvel_trial_core.py"
   COPYONLY
 )
+# CSV audit helper used by the GPS-enabled trial and offline CLI.
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/trial_data_quality.py"
+  "${_trial_script_dir}/trial_data_quality.py"
+  COPYONLY
+)
 install(
   PROGRAMS
     "${_trial_script_dir}/run_cmdvel_trial.py"
@@ -45,7 +51,9 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 install(
-  FILES "${_trial_script_dir}/cmdvel_trial_core.py"
+  FILES
+    "${_trial_script_dir}/cmdvel_trial_core.py"
+    "${_trial_script_dir}/trial_data_quality.py"
   DESTINATION lib/${PROJECT_NAME}
 )
 
