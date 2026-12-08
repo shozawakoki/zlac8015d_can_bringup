@@ -147,6 +147,30 @@ class QualityTests(unittest.TestCase):
             x['code'] == 'gps_source_timestamp'
             for x in report['checks']))
 
+    def test_optional_raw_csv_header_only_is_warning(self):
+        self.write_csv('gps_raw.csv',
+                       ['t_s', 'epoch_s', 'raw_message'], [])
+        report = check_trial(self.folder, self.metadata)
+        self.assertEqual(report['status'], 'WARN')
+        self.assertTrue(any(
+            x['code'] == 'file:gps_raw.csv' and x['status'] == 'WARN'
+            for x in report['checks']))
+
+    def test_hardware_clock_backward_is_fail(self):
+        self.metadata['mode_expected'] = 'mimo_pid_no_breakaway'
+        self.metadata['hardware_csv'] = {'copied': True}
+        columns = ['time_s', 'cmd_current_left_A', 'cmd_current_right_A',
+                   'actual_current_left_A', 'actual_current_right_A']
+        self.write_csv('hardware_trial_200hz.csv', columns, [
+            (10.0, 0.2, 0.2, 0.1, 0.1),
+            (9.0, 0.3, 0.3, 0.1, 0.1),
+        ])
+        report = check_trial(self.folder, self.metadata)
+        self.assertEqual(report['status'], 'FAIL')
+        self.assertTrue(any(
+            x['code'] == 'file:hardware_trial_200hz.csv'
+            for x in report['checks']))
+
 
 if __name__ == '__main__':
     unittest.main()
