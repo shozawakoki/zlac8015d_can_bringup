@@ -48,8 +48,20 @@ class SimPidGainProfileTests(unittest.TestCase):
         self.assertAlmostEqual(float(self.params['mimo_wheel_radius']), 0.064)
         self.assertAlmostEqual(float(self.params['mimo_wheel_separation']), 0.354)
 
-    def test_default_mode_did_not_change(self):
-        self.assertEqual(self.params['control_mode'], 'mimo_ladrc_torque')
+    def test_default_mode_is_independent_continuous_ladrc(self):
+        self.assertEqual(
+            self.params['control_mode'],
+            'wheel_ladrc_continuous_actual_current')
+
+    def test_ladrc_identified_parameters(self):
+        self.assertAlmostEqual(float(self.params['ladrc_b0_left']), 18.0)
+        self.assertAlmostEqual(float(self.params['ladrc_b0_right']), 18.0)
+        self.assertAlmostEqual(float(self.params['ladrc_wc']), 5.0)
+        self.assertAlmostEqual(float(self.params['ladrc_wo']), 40.0)
+
+    def test_continuous_mode_current_limit(self):
+        self.assertAlmostEqual(
+            float(self.params['no_breakaway_current_limit_a']), 8.0)
 
 
 if __name__ == '__main__':
