@@ -44,27 +44,33 @@
       <param name="ladrc_wc">5.0</param>
       <param name="ladrc_wo">20.0</param>
 
-      <!-- Legacy PID baseline, inherited by MIMO PID unless overridden. -->
-      <param name="pid_kp">0.7</param>
-      <param name="pid_ki">0.5</param>
-      <param name="pid_kd">0.03</param>
-      <param name="pid_derivative_filter_tau_s">0.05</param>
+      <!-- Experimental real-robot PID profile (not yet validated on hardware).
+           Simulation: parallel PID Kp=0.88, Ki=1.75, Kd=0.015, N=100.
+           For this controller's 1st-order derivative filter,
+           tau = 1/N = 0.01 s (backward-Euler-style update on fresh CAN samples).
+           Simulation and hardware derivative discretizations may differ.
+           Identical gains apply to left/right independent PID and to MIMO
+           body-coordinate v/yaw PID; verify control mode at launch. -->
+      <param name="pid_kp">0.88</param>
+      <param name="pid_ki">1.75</param>
+      <param name="pid_kd">0.015</param>
+      <param name="pid_derivative_filter_tau_s">0.01</param>
 
-      <!-- MIMO modes: mimo_ladrc_torque / mimo_pid_torque.
-           Initial gains reproduce the legacy wheel controller under
-           symmetric b0 and identical v/yaw bandwidth. Tune yaw independently. -->
+      <!-- MIMO modes: mimo_ladrc_torque / mimo_pid_torque /
+           mimo_pid_no_breakaway. PID gains are in body [v, omega] coordinates,
+           using the hardware controller's existing B-inverse conversion. -->
       <param name="mimo_wheel_radius">0.064</param>
       <param name="mimo_wheel_separation">0.354</param>
       <param name="mimo_wc_v">5.0</param>
       <param name="mimo_wc_omega">5.0</param>
       <param name="mimo_wo_v">20.0</param>
       <param name="mimo_wo_omega">20.0</param>
-      <param name="mimo_pid_kp_v">0.7</param>
-      <param name="mimo_pid_kp_omega">0.7</param>
-      <param name="mimo_pid_ki_v">0.5</param>
-      <param name="mimo_pid_ki_omega">0.5</param>
-      <param name="mimo_pid_kd_v">0.03</param>
-      <param name="mimo_pid_kd_omega">0.03</param>
+      <param name="mimo_pid_kp_v">0.88</param>
+      <param name="mimo_pid_kp_omega">0.88</param>
+      <param name="mimo_pid_ki_v">1.75</param>
+      <param name="mimo_pid_ki_omega">1.75</param>
+      <param name="mimo_pid_kd_v">0.015</param>
+      <param name="mimo_pid_kd_omega">0.015</param>
 
       <!-- Current-command safety constraints -->
       <param name="current_limit_a">8.0</param>
