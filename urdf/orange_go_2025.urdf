@@ -34,23 +34,28 @@
       <param name="can_interface">can0</param>
       <param name="node_id">1</param>
 
-      <!-- Validated MIMO-LADRC torque controller is the default.
-           ZLAC_CONTROL_MODE may override at process startup. -->
-      <param name="control_mode">mimo_ladrc_torque</param>
+      <!-- Experimental independent wheel LADRC from start to zero speed.
+           ZLAC_CONTROL_MODE=wheel_pid_continuous selects independent wheel PID.
+           Both require the matching experimental hardware plugin branch.
+           Existing legacy modes remain selectable explicitly. -->
+      <param name="control_mode">wheel_ladrc_continuous_actual_current</param>
 
       <!-- Identified wheel nominal gains; torque/current modes keep this plant input. -->
       <param name="ladrc_b0_left">18.0</param>
       <param name="ladrc_b0_right">18.0</param>
       <param name="ladrc_wc">5.0</param>
-      <param name="ladrc_wo">20.0</param>
+      <!-- First-order wheel LADRC: wc=5 rad/s, wo=40 rad/s.
+           Identified per-wheel input delay L=0.023 s is the plant dead time,
+           NOT a term in the ESO or an artificial software command delay. -->
+      <param name="ladrc_wo">40.0</param>
 
       <!-- Experimental real-robot PID profile (not yet validated on hardware).
            Simulation: parallel PID Kp=0.88, Ki=1.75, Kd=0.015, N=100.
            For this controller's 1st-order derivative filter,
            tau = 1/N = 0.01 s (backward-Euler-style update on fresh CAN samples).
            Simulation and hardware derivative discretizations may differ.
-           Identical gains apply to left/right independent PID and to MIMO
-           body-coordinate v/yaw PID; verify control mode at launch. -->
+           These values apply to the independent wheel PID and, when selected,
+           to the old MIMO v/yaw PID. They are different controller structures. -->
       <param name="pid_kp">0.88</param>
       <param name="pid_ki">1.75</param>
       <param name="pid_kd">0.015</param>
@@ -74,6 +79,8 @@
 
       <!-- Current-command safety constraints -->
       <param name="current_limit_a">8.0</param>
+      <!-- Shared current cap for independent continuous experiments. -->
+      <param name="no_breakaway_current_limit_a">8.0</param>
       <param name="current_rate_limit_a_per_s">20.0</param>
       <param name="feedback_timeout_ms">30.0</param>
     </hardware>
