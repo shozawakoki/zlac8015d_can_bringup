@@ -66,6 +66,9 @@ import xml.etree.ElementTree as ET
 
 
 MODE_HARDWARE_LOGS = {
+    "wheel_ladrc_continuous_actual_current":
+        "/tmp/ladrc_wheel_continuous_actual_current_200hz.csv",
+    "wheel_pid_continuous": "/tmp/pid_wheel_continuous_200hz.csv",
     "mimo_pid_no_breakaway": "/tmp/mimo_pid_no_breakaway_200hz.csv",
     "mimo_ladrc_no_breakaway_actual_current":
         "/tmp/mimo_ladrc_no_breakaway_actual_current_200hz.csv",
