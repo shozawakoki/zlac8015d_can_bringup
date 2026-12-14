@@ -81,6 +81,14 @@ class RuntimeProvenanceTests(unittest.TestCase):
             core.hardware_log_for_mode("mimo_ladrc_no_breakaway_actual_current"),
             "/tmp/mimo_ladrc_no_breakaway_actual_current_200hz.csv")
         self.assertIsNone(core.hardware_log_for_mode("velocity"))
+
+    def test_independent_wheel_continuous_logs(self):
+        self.assertEqual(
+            core.hardware_log_for_mode("wheel_ladrc_continuous_actual_current"),
+            "/tmp/ladrc_wheel_continuous_actual_current_200hz.csv")
+        self.assertEqual(
+            core.hardware_log_for_mode("wheel_pid_continuous"),
+            "/tmp/pid_wheel_continuous_200hz.csv")
         self.assertIsNone(core.hardware_log_for_mode("made_up_mode"))
 
     def test_wrong_declared_mode_refuses_motion(self):
