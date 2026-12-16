@@ -82,6 +82,23 @@ MODE_HARDWARE_LOGS = {
 }
 
 
+def required_hardware_log_columns(mode):
+    """Select the actual C++ log schema for the resolved controller mode."""
+    columns = {
+        "time_s", "cmd_current_left_A", "cmd_current_right_A",
+        "actual_current_left_A", "actual_current_right_A",
+    }
+    if mode in {"wheel_ladrc_continuous_actual_current", "wheel_pid_continuous",
+                "pid_torque", "ladrc_torque"}:
+        columns.update({"ref_left_rad_s", "ref_right_rad_s",
+                        "vel_left_rad_s", "vel_right_rad_s"})
+        if mode == "wheel_ladrc_continuous_actual_current":
+            columns.update({"eso_input_current_left_A", "eso_input_current_right_A"})
+    else:
+        columns.update({"ref_v_m_s", "ref_omega_rad_s", "v_m_s", "omega_rad_s"})
+    return columns
+
+
 def read_urdf_hardware_config(path):
     """Read the installed bringup defaults; NOT proof of active plugin state."""
     p = Path(path)

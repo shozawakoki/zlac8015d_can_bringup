@@ -91,6 +91,18 @@ class RuntimeProvenanceTests(unittest.TestCase):
             "/tmp/pid_wheel_continuous_200hz.csv")
         self.assertIsNone(core.hardware_log_for_mode("made_up_mode"))
 
+    def test_independent_wheel_schema_does_not_require_mimo_columns(self):
+        for mode in ("wheel_ladrc_continuous_actual_current", "wheel_pid_continuous"):
+            required = core.required_hardware_log_columns(mode)
+            self.assertIn("ref_left_rad_s", required)
+            self.assertIn("vel_right_rad_s", required)
+            self.assertNotIn("ref_v_m_s", required)
+            self.assertNotIn("omega_rad_s", required)
+        self.assertIn("eso_input_current_left_A",
+                      core.required_hardware_log_columns("wheel_ladrc_continuous_actual_current"))
+        self.assertIn("ref_omega_rad_s",
+                      core.required_hardware_log_columns("mimo_pid_no_breakaway"))
+
     def test_wrong_declared_mode_refuses_motion(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

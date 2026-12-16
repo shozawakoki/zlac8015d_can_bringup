@@ -27,6 +27,7 @@ from cmdvel_trial_core import (
     validate_trial, wheel_speeds,
     MODE_HARDWARE_LOGS, controller_processes, read_urdf_hardware_config,
     resolve_controller_runtime, hardware_log_for_mode, same_controller_process,
+    required_hardware_log_columns,
 )
 
 
@@ -478,11 +479,7 @@ def copy_hardware_csv(source, destination, trial_start_epoch, metadata,
         with path.open("rb") as fh:
             header_bytes = fh.readline()
             header = header_bytes.decode("utf-8", errors="replace").strip()
-            required_columns = {
-                "time_s", "cmd_current_left_A", "cmd_current_right_A",
-                "actual_current_left_A", "actual_current_right_A",
-                "ref_v_m_s", "ref_omega_rad_s", "v_m_s", "omega_rad_s",
-            }
+            required_columns = required_hardware_log_columns(control_mode)
             columns = set(header.split(","))
             missing = sorted(required_columns - columns)
             if missing:

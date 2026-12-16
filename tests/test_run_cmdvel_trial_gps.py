@@ -35,7 +35,7 @@ class FakeBaseTrial:
         return 1.25, 1700000001.25
 
     def create_subscription(self, typ, name, cb, qos):
-        return name, cb
+        return name, cb, qos
 
     def on_odom(self, msg):
         pass
@@ -62,6 +62,10 @@ class GpsTrialTests(unittest.TestCase):
         cls.fake_rclpy = types.ModuleType('rclpy')
         cls.fake_rclpy.ok = lambda: True
         cls.fake_rclpy.spin_once = lambda *args, **kwargs: None
+        fake_qos = types.ModuleType('rclpy.qos')
+        fake_qos.QoSProfile = lambda **kw: NS(**kw)
+        fake_qos.ReliabilityPolicy = NS(BEST_EFFORT='best_effort')
+        fake_qos.DurabilityPolicy = NS(VOLATILE='volatile')
         fake_nav = types.ModuleType('nav_msgs')
         fake_nav_msg = types.ModuleType('nav_msgs.msg')
         fake_nav_msg.Odometry = type('Odometry', (), {})
@@ -75,7 +79,7 @@ class GpsTrialTests(unittest.TestCase):
         core.resolve_controller_runtime = lambda *args: {}
         core.same_controller_process = lambda *args: True
         cls.patches = patch.dict(sys.modules, {
-            'rclpy': cls.fake_rclpy, 'nav_msgs': fake_nav,
+            'rclpy': cls.fake_rclpy, 'rclpy.qos': fake_qos, 'nav_msgs': fake_nav,
             'nav_msgs.msg': fake_nav_msg, 'std_msgs': fake_std,
             'std_msgs.msg': fake_std_msg,
             'run_cmdvel_trial': base, 'cmdvel_trial_core': core,
@@ -143,6 +147,12 @@ class GpsTrialTests(unittest.TestCase):
             data = list(csv.DictReader(f))
         self.assertEqual(len(data), 1)
         self.assertIn('GNGGA', data[0]['raw_message'])
+
+    def test_gps_qos_accepts_best_effort_publishers(self):
+        qos = self.trial.gps_sub[2]
+        self.assertEqual(qos.reliability, 'best_effort')
+        self.assertEqual(qos.durability, 'volatile')
+        self.assertEqual(qos.depth, 50)
 
     def test_missing_gps_blocks_motion_before_start(self):
         with self.assertRaisesRegex(RuntimeError, 'No motion command was sent'):

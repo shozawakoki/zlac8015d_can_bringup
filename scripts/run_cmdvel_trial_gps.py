@@ -16,6 +16,7 @@ import sys
 import time
 
 import rclpy
+from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
 from nav_msgs.msg import Odometry
 from std_msgs.msg import String
 
@@ -59,14 +60,19 @@ class GpsCmdVelTrial(base.CmdVelTrial):
             'pose_covariance_36_json', 'twist_covariance_36_json',
             'finite_xy',
         ])
+        # BEST_EFFORT requests match both reliable and best-effort GNSS
+        # publishers. Preserve the fresh, finite-XY preflight requirement.
+        gps_qos = QoSProfile(
+            depth=50, reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE)
         self.gps_sub = self.create_subscription(
-            Odometry, config.gps_topic, self.on_gps, 50)
+            Odometry, config.gps_topic, self.on_gps, gps_qos)
         self.raw_sub = None
         if config.gps_raw_topic:
             self.raw_file = self._csv(
                 'gps_raw.csv', ['t_s', 'epoch_s', 'raw_message'])
             self.raw_sub = self.create_subscription(
-                String, config.gps_raw_topic, self.on_gps_raw, 50)
+                String, config.gps_raw_topic, self.on_gps_raw, gps_qos)
 
     def on_odom(self, msg):
         # The original on_odom() still writes odom.csv, unchanged.
